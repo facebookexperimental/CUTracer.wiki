@@ -11,7 +11,7 @@
 - **Kernel filter**: Substring match on kernel names (mangled/unmangled) to limit instrumentation.
 
 Limitations to note:
-- Proton histogram assumes non-nested regions: consecutive clock reads alternate start/stop.
+- CUTracer's instruction histogram analysis does not support nested regions; it treats consecutive clock reads as a flat sequence of start/stop markers.
 - Graph/stream-capture launches are supported but have distinct synchronization paths.
 
 
