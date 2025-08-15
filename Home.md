@@ -8,7 +8,6 @@ Use the pages below to get started and dive deeper.
 - [[Concepts]]
 - [[Architecture]]
 - [[Configuration]]
-- [[Analysis – Proton Instruction Histogram]]
 - [[Instrumentation Modes]]
 - [[Triton_Proton Integration]]
 - [[Build, Test, and CI]]
@@ -17,6 +16,6 @@ Use the pages below to get started and dive deeper.
 - [[Roadmap]]
 - [[FAQ]]
 
-If you only have 5 minutes, start with Quickstart and Proton Instruction Histogram.
+If you only have 5 minutes, start with Quickstart and Triton_Proton Integration.
 
 Welcome to the CUTracer wiki!
