@@ -1,10 +1,10 @@
-### Build 🔨
+## Build 🔨
 - **1. Install Dependencies:** Before the first build, run `./install_third_party.sh` to download NVBit.
 - **2. Compile:** `make -j` builds `lib/cutracer.so` for all supported architectures by default.
 - For a faster, targeted build, you can specify an architecture, e.g., `make ARCH=sm_90`.
 - `inject_funcs.cu` is compiled with special flags; `ptxas` version gates may alter `-maxrregcount`.
 
-### Local tests 🧪
+## Local tests 🧪
 - C++ baseline and injected run: `tests/vectoradd`
 - Python Triton/Proton example: `tests/proton_tests`
 - Hang detection example: `tests/hang_test`
@@ -46,7 +46,7 @@ Key validations in tests:
 - Histogram CSV header: `warp_id,region_id,instruction,count`
 - Generated IPC CSV has more than a minimal number of lines
 
-### CI 🤖
+## CI 🤖
 - Project CI configuration may vary by environment. Use the local tests above to validate functionality.
 
 

@@ -27,7 +27,7 @@ CUTracer is an NVBit-based CUDA binary instrumentation tool. It cleanly separate
 - [[Troubleshooting]]
 - [[FAQ]]
 - [[Build, Test, and CI]]
-- [[Roadmap]]
+ - [[Code Formatting]]
 
 If you only have 5 minutes, read Quickstart and Post-processing: IPC Merge.
 

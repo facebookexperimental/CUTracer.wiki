@@ -1,4 +1,3 @@
-## Concepts
 
 - **Kernel**: A GPU function executed in parallel by many threads.
 - **Warp**: A group of 32 threads that execute in lockstep.

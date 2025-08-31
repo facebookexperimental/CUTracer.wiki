@@ -1,18 +1,18 @@
 Minimal steps to build CUTracer, attach it to an app, and collect instruction histograms.
 
-### Prerequisites 📦
+## Prerequisites 📦
 - CUDA toolkit installed and `nvcc` in PATH
 - A C++ compiler (like g++)
 - Git (for cloning dependencies)
 
-### 1. Install Dependencies 🛠️
+## 1. Install Dependencies 🛠️
 First, run the script to download and set up NVBit.
 ```bash
 cd /home/findhao/d/CUTracer
 ./install_third_party.sh
 ```
 
-### 2. Build CUTracer 🧱
+## 2. Build CUTracer 🧱
 ```bash
 make -j$(nproc)
 ls lib/cutracer.so
@@ -20,7 +20,7 @@ ls lib/cutracer.so
 
 **Note:** The `make` command will build for all GPU architectures (`-arch=all`) by default. For a faster build, you can target a specific architecture, e.g., `make ARCH=sm_90`.
 
-### 3. Run a CUDA app with CUTracer ▶️
+## 3. Run a CUDA app with CUTracer ▶️
 Attach CUTracer to your application using environment variables. This example collects a lightweight instruction histogram.
 ```bash
 CUDA_INJECTION64_PATH=/home/findhao/d/CUTracer/lib/cutracer.so \
@@ -33,7 +33,7 @@ KERNEL_FILTERS=add_kernel \
 - `cutracer_main_YYYYMMDD_HHMMSS.log` (main tool log)
 - `kernel_<hash>_iter<idx>_<name>_hist.csv` (per-kernel instruction histogram)
 
-### 4. End-to-end Example (Triton Proton Test) 🔁
+## 4. End-to-end Example (Triton Proton Test) 🔁
 This demonstrates the full two-pass workflow for calculating IPC. See also: [[Post-processing: IPC Merge]].
 ```bash
 cd /home/findhao/d/CUTracer/tests/proton_tests
