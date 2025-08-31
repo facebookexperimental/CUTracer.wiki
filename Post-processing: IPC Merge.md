@@ -1,5 +1,3 @@
-## Post-processing: IPC Merge 🔗
-
 IPC is computed offline by merging a clean Chrome trace with CUTracer's instruction histogram and log.
 
 ### Inputs 📥

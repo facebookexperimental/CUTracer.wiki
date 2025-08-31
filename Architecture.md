@@ -1,5 +1,3 @@
-## Architecture 🧭
-
 ### High-level 🧱
 1) NVBit hooks CUDA launches and enumerates SASS instructions.
 2) CUTracer decides whether to instrument a kernel based on filters and modes.

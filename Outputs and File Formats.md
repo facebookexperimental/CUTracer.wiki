@@ -1,5 +1,3 @@
-## Outputs and File Formats 📂
-
 ### Main tool log 🗒️
 
 - Filename: `cutracer_main_YYYYMMDD_HHMMSS.log`

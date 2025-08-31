@@ -1,5 +1,3 @@
-## Analyses 📊
-
 ### Instruction Histogram (proton_instr_histogram) 📈
 
 - Purpose: Count instruction mnemonics per warp within regions delimited by clock reads.

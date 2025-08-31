@@ -1,5 +1,3 @@
-## Quickstart ⚡
-
 Minimal steps to build CUTracer, attach it to an app, and collect instruction histograms.
 
 ### Prerequisites 📦

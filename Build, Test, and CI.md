@@ -1,5 +1,3 @@
-## Build, Test, and CI 🏗️
-
 ### Build 🔨
 - **1. Install Dependencies:** Before the first build, run `./install_third_party.sh` to download NVBit.
 - **2. Compile:** `make -j` builds `lib/cutracer.so` for all supported architectures by default.

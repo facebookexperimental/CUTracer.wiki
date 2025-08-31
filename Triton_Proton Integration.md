@@ -1,5 +1,3 @@
-## Triton/Proton Integration 🔌
-
 ### Example kernel 🧪
 `tests/proton_tests/vector-add-instrumented.py` uses `pl.scope("load_ops")` to inject implicit clock reads delimiting regions.
 

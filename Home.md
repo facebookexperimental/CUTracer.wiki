@@ -1,4 +1,3 @@
-## CUTracer Wiki 🚀
 
 CUTracer is an NVBit-based CUDA binary instrumentation tool. It cleanly separates lightweight data collection (instrumentation) from host-side processing (analysis). Typical workflows include per-warp instruction histograms between clock-cycle markers and kernel hang detection.
 

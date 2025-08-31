@@ -1,5 +1,3 @@
-## Instrumentation Modes 🧩
-
 ### opcode_only (lightweight) 🪶
 - Emits: opcode ID, warp ID, PC, kernel_launch_id, CTA IDs
 - Use for: Proton instruction histogram; lowest overhead

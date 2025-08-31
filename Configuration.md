@@ -1,5 +1,3 @@
-## Configuration ⚙️
-
 CUTracer is configured by environment variables.
 
 - `CUTRACER_INSTRUMENT`: comma-separated instrumentation types to enable

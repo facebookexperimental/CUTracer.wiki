@@ -1,5 +1,3 @@
-## Examples 🧪
-
 ### VectorAdd (CUDA C++) ➕
 
 Location: `tests/vectoradd`

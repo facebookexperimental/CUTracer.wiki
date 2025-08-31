@@ -1,5 +1,3 @@
-## Roadmap 🗺️
-
 - Solidify instrumentation–analysis separation; keep analyses minimal by default
 - Expand analysis set (e.g., memory access summaries) without forcing heavy instrumentation
 - Improve graph/stream-capture diagnostics in logs

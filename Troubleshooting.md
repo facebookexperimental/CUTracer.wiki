@@ -1,5 +1,3 @@
-## Troubleshooting 🧰
-
 ### No CSV/log produced 🚫
 - Ensure `CUDA_INJECTION64_PATH` points to `lib/cutracer.so`
 - Set `KERNEL_FILTERS` to match the actual kernel name (mangled or unmangled)

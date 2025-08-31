@@ -1,5 +1,3 @@
-## Developer Guide 🛠️
-
 ### Code map 🗺️
 - `src/cutracer.cu`: NVBit callbacks, kernel filtering, SASS iteration, instrumentation dispatch
 - `src/instrument.cu`: NVBit call injection helpers (opcode/reg/mem)

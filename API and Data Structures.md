@@ -1,5 +1,3 @@
-## API and Data Structures 📚
-
 ### Device→Host Message Types (from `include/common.h`) 📨
 
 - `reg_info_t` (type = `MSG_TYPE_REG_INFO`)
