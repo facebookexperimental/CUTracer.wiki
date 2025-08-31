@@ -36,7 +36,7 @@ KERNEL_FILTERS=add_kernel \
 - `kernel_<hash>_iter<idx>_<name>_hist.csv` (per-kernel instruction histogram)
 
 ### 4. End-to-end Example (Triton Proton Test)
-This demonstrates the full two-pass workflow for calculating IPC.
+This demonstrates the full two-pass workflow for calculating IPC. See also: [[Post-processing: IPC Merge]].
 ```bash
 cd /home/findhao/d/CUTracer/tests/proton_tests
 
@@ -57,4 +57,4 @@ python /home/findhao/d/CUTracer/scripts/parse_instr_hist_trace.py \
   --output vectoradd_ipc.csv
 ```
 
-Next: [[Triton_Proton Integration]] and [[Configuration]].
+Next: [[Analyses]] and [[Post-processing: IPC Merge]].

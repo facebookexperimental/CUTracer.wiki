@@ -9,12 +9,38 @@
 ### Local tests
 - C++ baseline and injected run: `tests/vectoradd`
 - Python Triton/Proton example: `tests/proton_tests`
+- Hang detection example: `tests/hang_test`
 
-Helper script:
+Example commands:
 ```bash
-cd /home/findhao/d/CUTracer/.ci
-./run_tests.sh                      # all
-TEST_TYPE=proton ./run_tests.sh     # only proton workflow
+# Build tool
+cd /home/findhao/d/CUTracer && make -j
+
+# VectorAdd (no CUTracer)
+cd /home/findhao/d/CUTracer/tests/vectoradd && make && ./vectoradd
+
+# Triton/Proton histogram collection
+cd /home/findhao/d/CUTracer/tests/proton_tests
+CUDA_INJECTION64_PATH=/home/findhao/d/CUTracer/lib/cutracer.so \
+CUTRACER_ANALYSIS=proton_instr_histogram \
+KERNEL_FILTERS=add_kernel \
+python ./vector-add-instrumented.py
+
+# Clean Chrome trace (no CUTracer)
+python ./vector-add-instrumented.py
+
+# Merge for IPC
+python /home/findhao/d/CUTracer/scripts/parse_instr_hist_trace.py \
+  --chrome-trace ./vector.chrome_trace \
+  --cutracer-trace ./kernel_*_add_kernel_hist.csv \
+  --cutracer-log ./cutracer_main_*.log \
+  --output vectoradd_ipc.csv
+
+# Hang detection (intentional loop kernel)
+cd /home/findhao/d/CUTracer/tests/hang_test
+CUDA_INJECTION64_PATH=/home/findhao/d/CUTracer/lib/cutracer.so \
+CUTRACER_ANALYSIS=deadlock_detection \
+python ./test_hang.py
 ```
 
 Key validations in tests:
@@ -23,6 +49,6 @@ Key validations in tests:
 - Generated IPC CSV has more than a minimal number of lines
 
 ### CI
-- See `.github/workflows/test.yml` for matrix and environment provisioning.
+- Project CI configuration may vary by environment. Use the local tests above to validate functionality.
 
 

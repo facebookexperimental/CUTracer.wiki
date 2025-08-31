@@ -15,4 +15,10 @@ Your kernel may not execute clock instructions. Insert scopes (e.g., Triton `pl.
 ### Where are outputs written?
 Current working directory of the traced process.
 
+### Does CUTracer support CUDA Graph / Stream Capture?
+Yes. Instrumentation and data flushing handle capture paths. For captured graphs, flushing occurs at `cuGraphLaunch` exit; ensure appropriate stream synchronization.
+
+### Why does enabling deadlock detection increase overhead?
+`deadlock_detection` auto-enables `reg_trace` to capture PCs/opcodes per warp; use `KERNEL_FILTERS` and `INSTR_BEGIN/INSTR_END` to reduce impact.
+
 

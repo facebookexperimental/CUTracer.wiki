@@ -19,6 +19,10 @@
 - During kernel execution: device pushes packets per instruction/wrap.
 - After kernel: host flush + synchronize; receiver drains channel; analysis writes files.
 
+### Graph / Stream capture paths
+- For stream capture, kernels are instrumented during capture; data flushing occurs at `cuGraphLaunch` exit with proper stream synchronization.
+- Manual graph builds are instrumented at `cuGraphAddKernelNode`; the same flush at `cuGraphLaunch` applies.
+
 ### Clock detection
 - At instrumentation time, CUTracer scans SASS and records opcode IDs of `CS2R SR_CLOCKLO` for each function.
 - At analysis time, those IDs mark region boundaries.

@@ -1,21 +1,35 @@
 ## CUTracer Wiki
 
-CUTracer is an NVBit-based CUDA binary instrumentation tool. It separates data collection (instrumentation) from data processing (analysis), enabling lightweight workflows like per-warp instruction histograms between clock-cycle markers.
+CUTracer is an NVBit-based CUDA binary instrumentation tool. It cleanly separates lightweight data collection (instrumentation) from host-side processing (analysis). Typical workflows include per-warp instruction histograms between clock-cycle markers and kernel hang detection.
 
-Use the pages below to get started and dive deeper.
+Start here:
 
 - [[Quickstart]]
 - [[Concepts]]
-- [[Architecture]]
+- [[Analyses]]
+- [[Post-processing: IPC Merge]]
+
+Configuration and reference:
+
 - [[Configuration]]
 - [[Instrumentation Modes]]
-- [[Triton_Proton Integration]]
-- [[Build, Test, and CI]]
-- [[Developer Guide]]
-- [[Troubleshooting]]
-- [[Roadmap]]
-- [[FAQ]]
+- [[Outputs and File Formats]]
+- [[API and Data Structures]]
 
-If you only have 5 minutes, start with Quickstart and Triton_Proton Integration.
+Architecture and development:
+
+- [[Architecture]]
+- [[Developer Guide]]
+
+Examples and help:
+
+- [[Examples]]
+- [[Triton_Proton Integration]]
+- [[Troubleshooting]]
+- [[FAQ]]
+- [[Build, Test, and CI]]
+- [[Roadmap]]
+
+If you only have 5 minutes, read Quickstart and Post-processing: IPC Merge.
 
 Welcome to the CUTracer wiki!

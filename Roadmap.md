@@ -6,6 +6,6 @@
 - Add richer CSV schemas with schema versioning
 - Documentation checks in PR template
 
-Background: see `ai_discussion/cutracer_analysis_instrument_separation_design.md` and `ai_discussion/CUTracer_overview_and_roadmap.md`.
+Background notes: capture learnings from ongoing experiments and keep this page updated with milestone status.
 
 
