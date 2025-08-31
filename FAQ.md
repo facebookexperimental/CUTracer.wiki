@@ -1,4 +1,4 @@
-## FAQ
+## FAQ ❓
 
 ### Do I need to recompile my app?
 No. CUTracer attaches via `CUDA_INJECTION64_PATH`.

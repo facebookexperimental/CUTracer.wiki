@@ -1,4 +1,4 @@
-## Configuration
+## Configuration ⚙️
 
 CUTracer is configured by environment variables.
 
@@ -23,7 +23,7 @@ Other environment considerations:
 - `CUDA_MANAGED_FORCE_DEVICE_ALLOC=1` is set by the tool to simplify channel memory handling.
 - CUDA/NVBit/driver versions must be compatible with your GPU.
 
-Notes:
+Notes 📝:
 - When `proton_instr_histogram` is enabled, `opcode_only` is forced internally to minimize overhead and ensure required data is available.
 - When `deadlock_detection` is enabled, `reg_trace` is forced internally because loop detection relies on PC and opcode correlation per warp.
 - `KERNEL_FILTERS` uses substring matching against both unmangled and mangled names; any match enables instrumentation for that function and related device functions.

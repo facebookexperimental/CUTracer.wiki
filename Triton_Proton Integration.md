@@ -1,16 +1,16 @@
-## Triton/Proton Integration
+## Triton/Proton Integration 🔌
 
-### Example kernel
+### Example kernel 🧪
 `tests/proton_tests/vector-add-instrumented.py` uses `pl.scope("load_ops")` to inject implicit clock reads delimiting regions.
 
-### Two-pass Workflow for IPC Calculation
+### Two-pass Workflow for IPC Calculation 🔁
 
 IPC (Instructions Per Cycle) is not calculated directly by CUTracer. It is a **post-processing step** performed by the `scripts/parse_instr_hist_trace.py` Python script, which merges outputs from two separate application runs. See also: [[Post-processing: IPC Merge]].
 
-**Prerequisites:**
+**Prerequisites** 📦:
 - `pandas` library must be installed: `pip install pandas`
 
-**Step 1: Run with CUTracer to Generate Histogram and Log**
+**Step 1: Run with CUTracer to Generate Histogram and Log** ▶️
 
 First, run your application with CUTracer enabled to collect per-warp instruction counts.
 ```bash
@@ -23,7 +23,7 @@ python ./vector-add-instrumented.py
     1.  **Instruction Histogram CSV** (`kernel_*_hist.csv`): Contains `warp_id,region_id,instruction,count`.
     2.  **CUTracer Log** (`cutracer_main_*.log`): Contains metadata like kernel hashes and grid dimensions.
 
-**Step 2: Run without CUTracer to Generate a Clean Performance Trace**
+**Step 2: Run without CUTracer to Generate a Clean Performance Trace** 🧼
 
 Next, run the same application *without* CUTracer to get accurate, low-overhead performance data.
 ```bash
@@ -32,7 +32,7 @@ python ./vector-add-instrumented.py
 *   **Output:**
     3.  **Chrome Trace JSON** (`*.chrome_trace`): Contains warp execution events and cycle counts from Triton's profiler.
 
-**Step 3: Merge Traces and Calculate IPC** (see the dedicated page for more)
+**Step 3: Merge Traces and Calculate IPC** 🧮 (see the dedicated page for more)
 ```bash
 python /home/findhao/d/CUTracer/scripts/parse_instr_hist_trace.py \
   --chrome-trace ./vector.chrome_trace \
@@ -41,7 +41,7 @@ python /home/findhao/d/CUTracer/scripts/parse_instr_hist_trace.py \
   --output vectoradd_ipc.csv
 ```
 
-*   **Output:** The script produces a CSV with key columns: `core,cta,local_warp_id,global_warp_id,region_id,cycles,total_instruction_count,ipc`.
+*   **Output** 📄: The script produces a CSV with key columns: `core,cta,local_warp_id,global_warp_id,region_id,cycles,total_instruction_count,ipc`.
 
 **Troubleshooting the Parser**
 
@@ -53,7 +53,7 @@ python /home/findhao/d/CUTracer/scripts/parse_instr_hist_trace.py \
 | Warp mismatch warnings | Partial / filtered trace or histogram | Verify both sources cover identical kernel launches |
 
 
-### Advanced: Manually Instrumenting Kernels with Triton Override
+### Advanced: Manually Instrumenting Kernels with Triton Override 🧩
 
 For kernels where you cannot easily modify the source code to add `pl.scope`, you can use Triton's kernel override mechanism to manually inject region markers (`proton.record`) into the kernel's intermediate representation (TTGIR).
 

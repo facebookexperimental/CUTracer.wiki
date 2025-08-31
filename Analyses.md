@@ -1,6 +1,6 @@
-## Analyses
+## Analyses 📊
 
-### Instruction Histogram (proton_instr_histogram)
+### Instruction Histogram (proton_instr_histogram) 📈
 
 - Purpose: Count instruction mnemonics per warp within regions delimited by clock reads.
 - Enable with: `CUTRACER_ANALYSIS=proton_instr_histogram` (auto-enables `opcode_only`).
@@ -12,7 +12,7 @@ Caveats:
 - Ensure your kernel emits clock reads (e.g., Triton `pl.scope`). Without clocks, regions remain empty.
 - Match kernels using `KERNEL_FILTERS` to avoid unnecessary instrumentation.
 
-### Deadlock / Hang Detection (deadlock_detection)
+### Deadlock / Hang Detection (deadlock_detection) ⛔
 
 - Purpose: Detect sustained kernel hangs by identifying warps stuck in stable loops.
 - Enable with: `CUTRACER_ANALYSIS=deadlock_detection` (auto-enables `reg_trace`).

@@ -1,6 +1,6 @@
-## Examples
+## Examples 🧪
 
-### VectorAdd (CUDA C++)
+### VectorAdd (CUDA C++) ➕
 
 Location: `tests/vectoradd`
 
@@ -10,7 +10,7 @@ cd /home/findhao/d/CUTracer/tests/vectoradd
 make && ./vectoradd
 ```
 
-### Triton/Proton Vector Add with Histogram + IPC
+### Triton/Proton Vector Add with Histogram + IPC 📈
 
 Location: `tests/proton_tests`
 
@@ -31,7 +31,7 @@ python /home/findhao/d/CUTracer/scripts/parse_instr_hist_trace.py \
   --output vectoradd_ipc.csv
 ```
 
-### Hang Detection (Triton)
+### Hang Detection (Triton) ⛔
 
 Location: `tests/hang_test`
 
