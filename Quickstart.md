@@ -1,14 +1,24 @@
-Minimal steps to build CUTracer, attach it to an app, and collect instruction histograms.
+Minimal steps to build CUTracer, attach it to an app, and collect traces.
 
 ## Prerequisites 📦
 - CUDA toolkit installed and `nvcc` in PATH
 - A C++ compiler (like g++)
 - Git (for cloning dependencies)
 
+> 💡 **No CUDA toolkit?** You can install one locally without `sudo`:
+> ```bash
+> mkdir -p ~/opt
+> CUDA_INSTALL_PREFIX=~/opt ./CUTracer/scripts/install_cuda.sh 13.0
+> export PATH=~/opt/cuda/bin:$PATH
+> export LD_LIBRARY_PATH=~/opt/cuda/lib64:$LD_LIBRARY_PATH
+> ```
+> This installs CUDA 13.0 (plus cuDNN, NCCL, cuSparseLt, nvSHMEM) under `~/opt/cuda`.
+> Supported versions: 12.6, 12.8, 12.9, 13.0, 13.1. Requires ~15 GB disk space.
+
 ## 1. Install Dependencies 🛠️
 First, run the script to download and set up NVBit.
 ```bash
-cd /home/findhao/d/CUTracer
+cd ~/CUTracer
 ./install_third_party.sh
 ```
 
@@ -21,9 +31,12 @@ ls lib/cutracer.so
 **Note:** The `make` command will build for all GPU architectures (`-arch=all`) by default. For a faster build, you can target a specific architecture, e.g., `make ARCH=sm_90`.
 
 ## 3. Run a CUDA app with CUTracer ▶️
+
+### Instruction histogram (lightweight)
+
 Attach CUTracer to your application using environment variables. This example collects a lightweight instruction histogram.
 ```bash
-CUDA_INJECTION64_PATH=/home/findhao/d/CUTracer/lib/cutracer.so \
+CUDA_INJECTION64_PATH=~/CUTracer/lib/cutracer.so \
 CUTRACER_ANALYSIS=proton_instr_histogram \
 KERNEL_FILTERS=add_kernel \
 ./your_app
@@ -33,13 +46,40 @@ KERNEL_FILTERS=add_kernel \
 - `cutracer_main_YYYYMMDD_HHMMSS.log` (main tool log)
 - `kernel_<hash>_iter<idx>_<name>_hist.csv` (per-kernel instruction histogram)
 
+### Multi-mode tracing with cubin dump (advanced)
+
+This example enables register and memory value tracing, dumps instrumented cubin files,
+and uses uncompressed NDJSON for easy inspection:
+
+```bash
+CUDA_INJECTION64_PATH=~/CUTracer/lib/cutracer.so \
+CUTRACER_DUMP_CUBIN=1 \
+TRACE_FORMAT_NDJSON=2 \
+KERNEL_FILTERS=triton_poi_fused \
+CUTRACER_INSTRUMENT=reg_trace,mem_value_trace \
+python test_add.py
+```
+
+Explanation of environment variables:
+- `CUTRACER_DUMP_CUBIN=1` — dump cubin files for debugging instrumentation
+- `TRACE_FORMAT_NDJSON=2` — uncompressed NDJSON output for easy debugging
+- `KERNEL_FILTERS=triton_poi_fused` — only instrument kernels matching this substring
+- `CUTRACER_INSTRUMENT=reg_trace,mem_value_trace` — collect register values and memory access with values
+
+**Outputs**:
+- `cutracer_main_*.log` (main tool log)
+- `kernel_*_triton_poi_fused*.ndjson` (per-kernel NDJSON trace with register and memory data)
+- Cubin files for instrumented kernels (in current directory)
+
+See [[Configuration]] for all available environment variables and [[Instrumentation Modes]] for mode details.
+
 ## 4. End-to-end Example (Triton Proton Test) 🔁
 This demonstrates the full two-pass workflow for calculating IPC. See also: [[Post-processing: IPC Merge]].
 ```bash
-cd /home/findhao/d/CUTracer/tests/proton_tests
+cd ~/CUTracer/tests/proton_tests
 
 # 1) Collect instruction histogram using CUTracer (filtered to add_kernel)
-CUDA_INJECTION64_PATH=/home/findhao/d/CUTracer/lib/cutracer.so \
+CUDA_INJECTION64_PATH=~/CUTracer/lib/cutracer.so \
 CUTRACER_ANALYSIS=proton_instr_histogram \
 KERNEL_FILTERS=add_kernel \
 python ./vector-add-instrumented.py
@@ -48,7 +88,7 @@ python ./vector-add-instrumented.py
 python ./vector-add-instrumented.py
 
 # 3) Parse and join traces into an IPC CSV
-python /home/findhao/d/CUTracer/scripts/parse_instr_hist_trace.py \
+python ~/CUTracer/scripts/parse_instr_hist_trace.py \
   --chrome-trace ./vector.chrome_trace \
   --cutracer-trace ./kernel_*_add_kernel_hist.csv \
   --cutracer-log ./cutracer_main_*.log \
