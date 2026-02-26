@@ -1,16 +1,17 @@
-## Main tool log 🗒️
+## Main Tool Log 🗒️
 
 - Filename: `cutracer_main_YYYYMMDD_HHMMSS.log`
-- Contents: Initialization, kernel launch lines (ctx, grid/block sizes, kernel hash), analysis messages.
+- Contents: Initialization, kernel launch lines (ctx, grid/block sizes, kernel checksum), analysis messages.
 
-## Per-kernel trace log 🧾
+## Per-kernel Trace Log 🧾
 
-- Filename: `kernel_<hash>_iter<idx>_<mangled_name>.log`
-- Purpose: Detailed per-kernel trace output (e.g., pretty-printed register or memory trace lines) when relevant modes are active.
+- Filename: `kernel_<checksum>_iter<idx>_<mangled_name>.{log,ndjson,ndjson.zst,clp}`
+- Purpose: Detailed per-kernel trace output (register, memory, TMA, or opcode records) when relevant instrumentation modes are active.
+- The file extension depends on the trace format selected via `TRACE_FORMAT_NDJSON` (see below).
 
 ## Histogram CSV 📄
 
-- Filename: `kernel_<hash>_iter<idx>_<mangled_name>_hist.csv`
+- Filename: `kernel_<checksum>_iter<idx>_<mangled_name>_hist.csv`
 - Columns:
   - `warp_id` (int): Global warp ID.
   - `region_id` (int): Region ordinal within the warp (clock-to-clock segment).
@@ -24,7 +25,72 @@ warp_id,region_id,instruction,count
 0,0,IMAD.MOV.U32,32
 ```
 
-## Notes 📝
-- Files are written to the traced process's working directory.
-- Filenames are deterministic per kernel launch: `<hash>` is derived from the full mangled name; `<idx>` is a per-kernel iteration counter.
+## Trace Format 📁
 
+CUTracer supports multiple trace output formats, controlled by `TRACE_FORMAT_NDJSON`. See [[Configuration#Output Configuration]] for full details.
+
+| `TRACE_FORMAT_NDJSON` | Format | Extension | Description |
+|-----------------------|--------|-----------|-------------|
+| `0` | Text | `.log` | Plain-text, human-readable |
+| `1` (default) | NDJSON + Zstd | `.ndjson.zst` | Compressed Newline-Delimited JSON. Compression level controlled by `CUTRACER_ZSTD_LEVEL` (default 22) |
+| `2` | NDJSON | `.ndjson` | Uncompressed NDJSON, useful for debugging format issues |
+| `3` | CLP Archive | `.clp` | First writes `.ndjson`, then converts to CLP archive via `clp-s` and removes the intermediate `.ndjson` file |
+
+### NDJSON Record Types
+
+Each line in an NDJSON trace file is a self-contained JSON object. The `type` field identifies the record kind:
+
+| `type` value | Instrumentation Mode | Key Fields |
+|--------------|---------------------|------------|
+| `"reg_trace"` | `reg_trace` | `regs[reg][thread]`, `regs_indices`, `uregs`, `uregs_indices` |
+| `"mem_addr_trace"` | `mem_addr_trace` | `addrs[32]`, `ipoint: "B"` |
+| `"mem_value_trace"` | `mem_value_trace` | `addrs[32]`, `values[32][N]`, `mem_space`, `is_load`, `access_size`, `ipoint: "A"` |
+| `"opcode_only"` | `opcode_only` | (common fields only) |
+| `"tma_trace"` | `tma_trace` | `desc_addr`, `desc_raw[16]` |
+
+All records share common fields: `ctx`, `grid_launch_id`, `cta`, `warp`, `opcode_id`, `pc`, `sass`, `trace_index`, `timestamp`.
+
+### NDJSON Example
+
+```json
+{"type":"reg_trace","ctx":"0x5591abcd","grid_launch_id":1,"cta":[0,0,0],"warp":0,"opcode_id":42,"pc":"0x43d0","sass":"HGMMA.64x128x32 ...","trace_index":7,"timestamp":1234567890,"regs":[[1,2,3,...]],"regs_indices":[4,5],"uregs":[100],"uregs_indices":[7]}
+```
+
+## Delay Config JSON 🔀
+
+When using the `random_delay` analysis with `CUTRACER_DELAY_DUMP_PATH`, CUTracer writes a delay configuration JSON file for deterministic replay. This file is consumed by `CUTRACER_DELAY_LOAD_PATH`.
+
+- Filename: user-specified via `CUTRACER_DELAY_DUMP_PATH`
+- See [[Analyses#Data Race Detection (random_delay)]] for the full schema and dump/replay workflow.
+
+Top-level structure:
+```json
+{
+  "version": "1.0",
+  "delay_ns": 10000,
+  "kernels": {
+    "<kernel_name>_<checksum>": {
+      "kernel_name": "matmul_kernel",
+      "kernel_checksum": "7fa21c3",
+      "timestamp": "2026-02-03T21:15:21.567",
+      "instrumentation_points": {
+        "10192": { "pc": 10192, "sass": "SYNCS.PHASECHK...", "delay": 10000, "on": true },
+        "10864": { "pc": 10864, "sass": "WARPGROUP.DEPBAR...", "delay": 10000, "on": false }
+      }
+    }
+  }
+}
+```
+
+## Output Directory 📂
+
+By default, all output files are written to the traced process's current working directory.
+
+Set `CUTRACER_TRACE_OUTPUT_DIR` to redirect trace files (per-kernel logs, histograms) to a custom directory. The directory must already exist and be writable. See [[Configuration#Output Configuration]].
+
+## Notes 📝
+- When `CUTRACER_TRACE_OUTPUT_DIR` is set, per-kernel trace files and histogram CSVs are prefixed with that directory path. The main tool log (`cutracer_main_*.log`) is always written to the current working directory.
+- `<checksum>` is an FNV-1a hash of the kernel name + all SASS instructions (hex string), providing robust kernel identification across recompilations.
+- `<idx>` is a per-kernel iteration counter that distinguishes repeated launches of the same kernel.
+- `<mangled_name>` is truncated to 150 characters in filenames for readability.
+- Use the Python CLI tools (`cutraceross validate`, `cutraceross query`) to read and process NDJSON and Zstd-compressed trace files.

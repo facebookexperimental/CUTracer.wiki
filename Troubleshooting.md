@@ -8,8 +8,9 @@
 - Check that `CUTRACER_ANALYSIS=proton_instr_histogram` is set
 
 ## High overhead 🐢
-- Use `opcode_only` only; avoid `reg_trace`/`mem_trace` unless required
+- Use `opcode_only` only; avoid `reg_trace`/`mem_addr_trace`/`mem_value_trace` unless required
 - Narrow `KERNEL_FILTERS` and use `INSTR_BEGIN/INSTR_END`
+- Use `CUTRACER_INSTR_CATEGORIES` to limit instrumentation to specific instruction categories (e.g., `mma,tma`)
 
 ## CUDA graph / stream capture behavior 🕸️
 - Tool handles these paths; if missing outputs, validate stream capture status and synchronization
@@ -23,4 +24,16 @@
 - Missing `ipc` values: cycles or instruction counts missing/zero; re-check both inputs.
 - Kernel hash ambiguity: pass `--kernel-hash` explicitly to the parser.
 
+## Output directory issues 📁
+- `FATAL: CUTRACER_TRACE_OUTPUT_DIR '...' does not exist` → Create the directory before running
+- `FATAL: ... is not a directory` → The path points to a file, not a directory
+- `FATAL: ... is not writable` → Check directory permissions (`chmod`)
 
+## Instruction category filter not working 🏷️
+- `WARNING: CUTRACER_INSTR_CATEGORIES set but no valid categories found` → Valid values: `mma`, `tma`, `sync` (case-insensitive)
+- Ensure the target kernel actually contains instructions in the expected categories
+
+## Trace format issues 📄
+- `WARNING: Invalid TRACE_FORMAT_NDJSON=X. Using default=1` → Valid values: 0, 1, 2, 3
+- `WARNING: Invalid CUTRACER_ZSTD_LEVEL=X. Using default=22` → Valid range: 1–22
+- To debug NDJSON content, use `TRACE_FORMAT_NDJSON=2` for uncompressed output

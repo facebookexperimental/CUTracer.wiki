@@ -1,23 +1,51 @@
 ## opcode_only (lightweight) 🪶
 - Emits: opcode ID, warp ID, PC, kernel_launch_id, CTA IDs
 - Use for: Proton instruction histogram; lowest overhead
- - May be auto-enabled by analyses (see below)
+- Instrument via: `CUTRACER_INSTRUMENT=opcode_only`
+- May be auto-enabled by analyses (see below)
 
 ## reg_trace (medium) 🔬
 - Emits: per-thread register values (plus unified registers), opcode ID, PC
 - Use for: register value tracing and dataflow inspection
+- Instrument via: `CUTRACER_INSTRUMENT=reg_trace`
 
-## mem_trace (heavy) 🧠
+## mem_addr_trace (heavy) 🧠
 - Emits: 32-lane memory addresses for memory-reference instructions
 - Use for: memory access pattern analysis
+- Instrument via: `CUTRACER_INSTRUMENT=mem_addr_trace`
+- Record size: ~300 bytes per record
+
+## mem_value_trace (heaviest) 💾
+- Emits: 32-lane memory addresses **and** values (up to 128-bit per lane)
+- Additional fields: memory space (`GLOBAL`=1, `SHARED`=4, `LOCAL`=5), load/store indicator, access size in bytes
+- Use for: detailed data flow analysis, value-level tracing
+- Instrument via: `CUTRACER_INSTRUMENT=mem_value_trace`
+- Record size: ~820 bytes per record
+- Always captured at `IPOINT_AFTER` for consistent timing semantics
+- ⚠️ `mem_value_trace` already includes address information; usually no need to enable both `mem_addr_trace` and `mem_value_trace`
+
+## tma_trace (medium) 📦
+- Emits: 128-byte TMA descriptor content and descriptor address
+- Targets: `UTMALDG` (TMA load), `UTMASTG` (TMA store), `UTMAREDG` (TMA reduction)
+- Use for: analyzing Tensor Memory Access patterns on Hopper (sm_90) and Blackwell (sm_100+) GPUs
+- Instrument via: `CUTRACER_INSTRUMENT=tma_trace`
+- Note: OSS build provides a stub; full implementation is internal
+
+## random_delay (low overhead) 🔀
+- Injects a fixed delay before synchronization instructions (mbarrier try_wait, mbarrier arrive, TMA loads, warpgroup depbar)
+- Each instrumentation point is randomly enabled/disabled (50% probability)
+- Use for: data race detection by disrupting timing
+- Instrument via: `CUTRACER_INSTRUMENT=random_delay` (usually auto-enabled by `CUTRACER_ANALYSIS=random_delay`)
+- Requires: `CUTRACER_DELAY_NS` to be set to a positive value
 
 ## Combining modes ➕
 - `CUTRACER_INSTRUMENT` accepts comma-separated values. Analyses may also enable required modes implicitly.
 - `proton_instr_histogram` auto-enables `opcode_only`.
 - `deadlock_detection` auto-enables `reg_trace`.
+- `random_delay` analysis auto-enables `random_delay` instrumentation.
+- ⚠️ Enabling both `mem_addr_trace` and `mem_value_trace` produces a warning; prefer `mem_value_trace` alone if you need value data.
 
 ## Notes 📝
 - When an analysis auto-enables a mode, you do not need to repeat it in `CUTRACER_INSTRUMENT`.
 - Enabling additional modes increases overhead and output volume; prefer the minimal set that satisfies your analysis.
-
-
+- Use `CUTRACER_INSTR_CATEGORIES` to further narrow instrumentation to specific instruction categories (MMA, TMA, SYNC). See [[Configuration#Instruction Category Filtering]].
