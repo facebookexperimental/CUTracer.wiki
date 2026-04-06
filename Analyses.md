@@ -32,9 +32,27 @@ Caveats:
 ### How It Works
 
 Data races depend on timing and often pass by luck. This analysis disrupts timing by:
-1. Identifying synchronization instructions (mbarrier operations, warpgroup depbar, TMA loads, etc.)
+1. Identifying synchronization and memory instructions that can be involved in race conditions
 2. Randomly enabling/disabling delay injection for each instruction (50% probability)
 3. Injecting a fixed delay (specified by `CUTRACER_DELAY_NS`) before enabled instructions
+
+#### Targeted Instruction Patterns
+
+Delays are injected before the following SASS instruction patterns:
+
+| Pattern | Category |
+|---------|----------|
+| `SYNCS.PHASECHK.TRANS64.TRYWAIT` | mbarrier try_wait |
+| `SYNCS.ARRIVE.TRANS64.RED.A1T0` | mbarrier arrive |
+| `UTCBAR` | mbarrier arrive |
+| `UTMALDG` | TMA load |
+| `UTMASTG` | TMA store |
+| `UTMAREDG` | TMA store with reduction |
+| `WARPGROUP.DEPBAR.LE` | MMA wait |
+| `UTCQMMA`, `UTCHMMA`, `UTCIMMA`, `UTCOMMA` | MMA operations |
+| `LDTM`, `LDT` | Tensor memory load (Blackwell sm_100+) |
+| `STT`, `STTM` | Tensor memory store (Blackwell sm_100+) |
+| `LD`, `ST` | Generic load/store |
 
 ### Basic Usage
 
@@ -114,3 +132,47 @@ The delay config file has the following structure:
   }
 }
 ```
+
+---
+
+## SASS Extraction (query sass) 🔍
+
+- Purpose: Extract disassembled SASS from cubin files for inspection and analysis.
+- CLI command: `cutracer query sass`
+- Uses `nvdisasm` under the hood with source-level debug info enabled by default.
+
+### Usage
+
+```bash
+cutracer query sass kernel.cubin              # writes kernel.sass to disk
+cutracer query sass kernel.cubin -o out.sass  # explicit output path
+cutracer query sass kernel.cubin --stdout     # print to stdout
+cutracer query sass kernel.cubin -G -C        # minimal output (no debug/source info)
+cutracer query sass kernel.cubin --timeout 120
+```
+
+### Options
+
+| Option | Description |
+|--------|-------------|
+| `--output / -o` | Output `.sass` file path (default: replaces `.cubin` with `.sass`) |
+| `--no-source-info / -G` | Omit `-g` flag (source-level debug info) |
+| `--no-line-info / -C` | Omit `-c` flag (`//##` source line comments) |
+| `--timeout` | nvdisasm timeout in seconds (default: 60) |
+| `--stdout` | Print to stdout instead of writing a file |
+
+### Programmatic API
+
+```python
+from cutracer.query.sass import dump_sass, dump_sass_to_file
+
+# Returns SassOutput with .raw_text, .cubin_path, .flags_used, .line_count
+result = dump_sass(Path("kernel.cubin"))
+print(result.raw_text)
+result.save(Path("kernel.sass"))
+
+# Convenience: write directly to disk
+dump_sass_to_file(Path("kernel.cubin"), output_path=Path("out.sass"))
+```
+
+Note: Cubin files are auto-dumped when any instrumentation is active (see [[Configuration#Debug Configuration]]), so you can use this command on the cubin files generated during a CUTracer run.

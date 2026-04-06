@@ -42,26 +42,28 @@ When an analysis auto-enables an instrumentation type, you do **not** need to re
 | Variable | Type | Default | Description |
 |----------|------|---------|-------------|
 | `CUTRACER_TRACE_OUTPUT_DIR` | path | `""` (current working directory) | Output directory for trace files. Must already exist, be a directory (not a file), and be writable |
-| `TRACE_FORMAT_NDJSON` | int | `1` | Trace output format. See values below |
-| `CUTRACER_ZSTD_LEVEL` | int | `22` | Zstd compression level (1–22). Only takes effect when `TRACE_FORMAT_NDJSON=1` |
+| `CUTRACER_TRACE_FORMAT` | string or int | `ndjson` (`2`) | Trace output format. Accepts string names (case-insensitive) or numeric values. See values below |
+| `CUTRACER_ZSTD_LEVEL` | int | `9` | Zstd compression level (1–22). Only takes effect when format is `zstd` (`1`) |
 
-### `TRACE_FORMAT_NDJSON` Values
+> **Deprecated:** `TRACE_FORMAT_NDJSON` is still accepted as a fallback if `CUTRACER_TRACE_FORMAT` is not set, but it is deprecated and will print a deprecation notice. Use `CUTRACER_TRACE_FORMAT` instead.
 
-| Value | Format | Description |
-|-------|--------|-------------|
-| `0` | Text | Plain-text format, human-readable |
-| `1` | NDJSON + Zstd | **Default**. Compressed NDJSON (`.ndjson.zst`) |
-| `2` | NDJSON only | Uncompressed NDJSON, useful for debugging |
-| `3` | CLP Archive | CLP archive format |
+### `CUTRACER_TRACE_FORMAT` Values
 
-Invalid values fall back to the default (`1`) with a warning.
+| String | Numeric | Format | Description |
+|--------|---------|--------|-------------|
+| `text` | `0` | Text | Plain-text format, human-readable |
+| `zstd` | `1` | NDJSON + Zstd | Compressed NDJSON (`.ndjson.zst`) |
+| `ndjson` | `2` | NDJSON | **Default**. Uncompressed NDJSON, useful for debugging |
+| `clp` | `3` | CLP Archive | CLP archive format |
+
+Unrecognized string names or out-of-range numeric values cause a fatal error.
 
 ### `CUTRACER_ZSTD_LEVEL` Range
 
 - **1–3**: Faster compression, slightly larger output
 - **19–22**: Maximum compression, slower but smallest output
-- **Default: 22** (maximum compression)
-- Invalid values (< 1 or > 22) fall back to `22` with a warning
+- **Default: 9** (balanced compression speed and ratio)
+- Invalid values (< 1 or > 22) fall back to `9` with a warning
 
 ---
 
@@ -112,7 +114,7 @@ See [[Analyses#Data Race Detection (random_delay)]] for full usage details inclu
 
 | Variable | Type | Default | Description |
 |----------|------|---------|-------------|
-| `CUTRACER_DUMP_CUBIN` | int | `0` | Set to a non-zero value to dump cubin files for instrumented kernels. Useful for debugging instrumentation issues |
+| `CUTRACER_DUMP_CUBIN` | int | auto | Set to `1` to dump cubin files for instrumented kernels, `0` to disable. When not set, **auto-enabled** whenever any instrumentation is active. The log indicates `enabled (auto)` vs `enabled` |
 
 ---
 
@@ -147,7 +149,7 @@ CUDA/NVBit/driver versions must be compatible with your GPU.
 | `INSTR_END` | Core |
 | `KERNEL_FILTERS` | Core |
 | `TOOL_VERBOSE` | Core |
-| `TRACE_FORMAT_NDJSON` | Output |
+| `CUTRACER_TRACE_FORMAT` | Output |
 
 ---
 

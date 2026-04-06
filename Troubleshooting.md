@@ -34,6 +34,7 @@
 - Ensure the target kernel actually contains instructions in the expected categories
 
 ## Trace format issues 📄
-- `WARNING: Invalid TRACE_FORMAT_NDJSON=X. Using default=1` → Valid values: 0, 1, 2, 3
-- `WARNING: Invalid CUTRACER_ZSTD_LEVEL=X. Using default=22` → Valid range: 1–22
-- To debug NDJSON content, use `TRACE_FORMAT_NDJSON=2` for uncompressed output
+- `FATAL: Invalid CUTRACER_TRACE_FORMAT=X` → Valid string values: `text`, `zstd`, `ndjson`, `clp`. Valid numeric values: 0, 1, 2, 3
+- `WARNING: Invalid CUTRACER_ZSTD_LEVEL=X. Using default=9` → Valid range: 1–22
+- To debug NDJSON content, use `CUTRACER_TRACE_FORMAT=ndjson` (or numeric `2`) for uncompressed output
+- **Deprecated:** `TRACE_FORMAT_NDJSON` is still accepted but prints a deprecation notice. Migrate to `CUTRACER_TRACE_FORMAT`

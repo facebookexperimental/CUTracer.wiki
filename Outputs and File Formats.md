@@ -7,7 +7,7 @@
 
 - Filename: `kernel_<checksum>_iter<idx>_<mangled_name>.{log,ndjson,ndjson.zst,clp}`
 - Purpose: Detailed per-kernel trace output (register, memory, TMA, or opcode records) when relevant instrumentation modes are active.
-- The file extension depends on the trace format selected via `TRACE_FORMAT_NDJSON` (see below).
+- The file extension depends on the trace format selected via `CUTRACER_TRACE_FORMAT` (see below).
 
 ## Histogram CSV 📄
 
@@ -27,14 +27,16 @@ warp_id,region_id,instruction,count
 
 ## Trace Format 📁
 
-CUTracer supports multiple trace output formats, controlled by `TRACE_FORMAT_NDJSON`. See [[Configuration#Output Configuration]] for full details.
+CUTracer supports multiple trace output formats, controlled by `CUTRACER_TRACE_FORMAT` (accepts string names or numeric values). See [[Configuration#Output Configuration]] for full details.
 
-| `TRACE_FORMAT_NDJSON` | Format | Extension | Description |
-|-----------------------|--------|-----------|-------------|
-| `0` | Text | `.log` | Plain-text, human-readable |
-| `1` (default) | NDJSON + Zstd | `.ndjson.zst` | Compressed Newline-Delimited JSON. Compression level controlled by `CUTRACER_ZSTD_LEVEL` (default 22) |
-| `2` | NDJSON | `.ndjson` | Uncompressed NDJSON, useful for debugging format issues |
-| `3` | CLP Archive | `.clp` | First writes `.ndjson`, then converts to CLP archive via `clp-s` and removes the intermediate `.ndjson` file |
+| String | Numeric | Format | Extension | Description |
+|--------|---------|--------|-----------|-------------|
+| `text` | `0` | Text | `.log` | Plain-text, human-readable |
+| `zstd` | `1` | NDJSON + Zstd | `.ndjson.zst` | Compressed Newline-Delimited JSON. Compression level controlled by `CUTRACER_ZSTD_LEVEL` (default 9) |
+| `ndjson` | `2` | NDJSON | `.ndjson` | **Default**. Uncompressed NDJSON, useful for debugging format issues |
+| `clp` | `3` | CLP Archive | `.clp` | First writes `.ndjson`, then converts to CLP archive via `clp-s` and removes the intermediate `.ndjson` file |
+
+> **Deprecated:** The old `TRACE_FORMAT_NDJSON` env var is still accepted as a fallback but will print a deprecation notice.
 
 ### NDJSON Record Types
 

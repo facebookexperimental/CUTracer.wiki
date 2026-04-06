@@ -13,7 +13,12 @@ Minimal steps to build CUTracer, attach it to an app, and collect traces.
 > export LD_LIBRARY_PATH=~/opt/cuda/lib64:$LD_LIBRARY_PATH
 > ```
 > This installs CUDA 13.0 (plus cuDNN, NCCL, cuSparseLt, nvSHMEM) under `~/opt/cuda`.
-> Supported versions: 12.6, 12.8, 12.9, 13.0, 13.1. Requires ~15 GB disk space.
+> Supported versions: 12.6, 12.8, 12.9, 13.0, 13.2. Requires ~15 GB disk space.
+>
+> **aarch64/GB200 support:** The script auto-detects architecture via `uname -m`. For cross-compilation or container builds targeting ARM64 (e.g., NVIDIA GB200, Grace Hopper), set `TARGETARCH=aarch64`:
+> ```bash
+> TARGETARCH=aarch64 CUDA_INSTALL_PREFIX=~/opt ./CUTracer/scripts/install_cuda.sh 12.8
+> ```
 
 ## 1. Install Dependencies 🛠️
 First, run the script to download and set up NVBit.
@@ -48,28 +53,26 @@ KERNEL_FILTERS=add_kernel \
 
 ### Multi-mode tracing with cubin dump (advanced)
 
-This example enables register and memory value tracing, dumps instrumented cubin files,
-and uses uncompressed NDJSON for easy inspection:
+This example enables register and memory value tracing and uses uncompressed NDJSON for easy inspection.
+Note: cubin dump is now **auto-enabled** when any instrumentation is active, so `CUTRACER_DUMP_CUBIN=1` is no longer needed (but still accepted).
 
 ```bash
 CUDA_INJECTION64_PATH=~/CUTracer/lib/cutracer.so \
-CUTRACER_DUMP_CUBIN=1 \
-TRACE_FORMAT_NDJSON=2 \
+CUTRACER_TRACE_FORMAT=ndjson \
 KERNEL_FILTERS=triton_poi_fused \
 CUTRACER_INSTRUMENT=reg_trace,mem_value_trace \
 python test_add.py
 ```
 
 Explanation of environment variables:
-- `CUTRACER_DUMP_CUBIN=1` — dump cubin files for debugging instrumentation
-- `TRACE_FORMAT_NDJSON=2` — uncompressed NDJSON output for easy debugging
+- `CUTRACER_TRACE_FORMAT=ndjson` — uncompressed NDJSON output for easy debugging (also accepts numeric `2`)
 - `KERNEL_FILTERS=triton_poi_fused` — only instrument kernels matching this substring
 - `CUTRACER_INSTRUMENT=reg_trace,mem_value_trace` — collect register values and memory access with values
 
 **Outputs**:
 - `cutracer_main_*.log` (main tool log)
 - `kernel_*_triton_poi_fused*.ndjson` (per-kernel NDJSON trace with register and memory data)
-- Cubin files for instrumented kernels (in current directory)
+- Cubin files for instrumented kernels (auto-dumped)
 
 See [[Configuration]] for all available environment variables and [[Instrumentation Modes]] for mode details.
 
