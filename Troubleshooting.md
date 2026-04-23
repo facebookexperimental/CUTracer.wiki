@@ -25,7 +25,7 @@
 - Kernel hash ambiguity: pass `--kernel-hash` explicitly to the parser.
 
 ## Output directory issues 📁
-- `FATAL: CUTRACER_TRACE_OUTPUT_DIR '...' does not exist` → Create the directory before running
+- `FATAL: CUTRACER_OUTPUT_DIR '...' does not exist` → Create the directory before running
 - `FATAL: ... is not a directory` → The path points to a file, not a directory
 - `FATAL: ... is not writable` → Check directory permissions (`chmod`)
 

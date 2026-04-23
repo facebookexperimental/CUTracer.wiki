@@ -37,9 +37,26 @@ ls lib/cutracer.so
 
 ## 3. Run a CUDA app with CUTracer ▶️
 
+> 💡 **Two ways to invoke CUTracer.** The `cutracer trace …` wrapper
+> (recommended) is a thin Python CLI installed via `pip install -e ./python`
+> that resolves `lib/cutracer.so`, sets `CUDA_INJECTION64_PATH`, and
+> translates flags into `CUTRACER_*` environment variables. The raw
+> `CUDA_INJECTION64_PATH=… CUTRACER_*=…` form below is the equivalent
+> "advanced" alternative — useful in CI scripts or when you want to be
+> explicit about every variable.
+
 ### Instruction histogram (lightweight)
 
-Attach CUTracer to your application using environment variables. This example collects a lightweight instruction histogram.
+Attach CUTracer to your application. This example collects a lightweight
+instruction histogram.
+
+**Recommended (wrapper):**
+```bash
+cutracer trace --analysis=proton_instr_histogram --kernel-filters=add_kernel \
+  -- ./your_app
+```
+
+**Equivalent (raw env vars):**
 ```bash
 CUDA_INJECTION64_PATH=~/CUTracer/lib/cutracer.so \
 CUTRACER_ANALYSIS=proton_instr_histogram \
@@ -56,6 +73,14 @@ KERNEL_FILTERS=add_kernel \
 This example enables register and memory value tracing and uses uncompressed NDJSON for easy inspection.
 Note: cubin dump is now **auto-enabled** when any instrumentation is active, so `CUTRACER_DUMP_CUBIN=1` is no longer needed (but still accepted).
 
+**Recommended (wrapper):**
+```bash
+cutracer trace --instrument=reg_trace,mem_value_trace \
+  --kernel-filters=triton_poi_fused --trace-format=ndjson \
+  -- python test_add.py
+```
+
+**Equivalent (raw env vars):**
 ```bash
 CUDA_INJECTION64_PATH=~/CUTracer/lib/cutracer.so \
 CUTRACER_TRACE_FORMAT=ndjson \
@@ -74,10 +99,10 @@ Explanation of environment variables:
 - `kernel_*_triton_poi_fused*.ndjson` (per-kernel NDJSON trace with register and memory data)
 - Cubin files for instrumented kernels (auto-dumped)
 
-See [[Configuration]] for all available environment variables and [[Instrumentation Modes]] for mode details.
+See [Configuration](Configuration) for all available environment variables and [Instrumentation Modes](Instrumentation-Modes) for mode details.
 
 ## 4. End-to-end Example (Triton Proton Test) 🔁
-This demonstrates the full two-pass workflow for calculating IPC. See also: [[Post-processing: IPC Merge]].
+This demonstrates the full two-pass workflow for calculating IPC. See also: [Post-processing: IPC Merge](Post-processing-IPC-Merge).
 ```bash
 cd ~/CUTracer/tests/proton_tests
 
@@ -98,4 +123,4 @@ python ~/CUTracer/scripts/parse_instr_hist_trace.py \
   --output vectoradd_ipc.csv
 ```
 
-Next: [[Analyses]] and [[Post-processing: IPC Merge]].
+Next: [Analyses](Analyses) and [Post-processing: IPC Merge](Post-processing-IPC-Merge).

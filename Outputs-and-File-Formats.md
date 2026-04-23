@@ -27,7 +27,7 @@ warp_id,region_id,instruction,count
 
 ## Trace Format 📁
 
-CUTracer supports multiple trace output formats, controlled by `CUTRACER_TRACE_FORMAT` (accepts string names or numeric values). See [[Configuration#Output Configuration]] for full details.
+CUTracer supports multiple trace output formats, controlled by `CUTRACER_TRACE_FORMAT` (accepts string names or numeric values). See [Configuration](Configuration#output-configuration) for full details.
 
 | String | Numeric | Format | Extension | Description |
 |--------|---------|--------|-----------|-------------|
@@ -58,12 +58,40 @@ All records share common fields: `ctx`, `grid_launch_id`, `cta`, `warp`, `opcode
 {"type":"reg_trace","ctx":"0x5591abcd","grid_launch_id":1,"cta":[0,0,0],"warp":0,"opcode_id":42,"pc":"0x43d0","sass":"HGMMA.64x128x32 ...","trace_index":7,"timestamp":1234567890,"regs":[[1,2,3,...]],"regs_indices":[4,5],"uregs":[100],"uregs_indices":[7]}
 ```
 
+## Kernel Events NDJSON 🚀
+
+Enabled by `CUTRACER_KERNEL_EVENTS` (see [Configuration](Configuration#kernel-metadata-events-ndjson)).
+This is a **separate** NDJSON file (not the per-kernel trace) that records
+metadata about every kernel launch — useful for offline correlation, callstack
+analysis, and dedup studies.
+
+- Filename: `cutracer_kernel_events_YYYYMMDD_HHMMSS.ndjson`
+  (placed under `CUTRACER_OUTPUT_DIR` if set, otherwise the working directory)
+- Writer: `g_kernel_events_writer` in `src/cutracer.cu`
+  (output produced by `src/trace_writer.cpp`)
+- Format: NDJSON, one JSON object per line, always uncompressed
+
+### Record types
+
+| `type` value | When emitted | Key fields |
+|--------------|--------------|------------|
+| `"kernel_launch"` | Every kernel launch | `kernel_launch_id`, `kernel_name`, `kernel_checksum`, `grid` (`[x,y,z]`), `block` (`[x,y,z]`), `nregs`, `shmem`, `stream_id` |
+| `"callstack_def"` | First time a unique CPU callstack is seen (mode=`dedup`) | `callstack_id` (hex hash), `frames` (array of strings), `source` |
+
+Mode-specific fields on `kernel_launch`:
+
+- `dedup` — adds `callstack_id` (or `null`); `callstack_def` records are
+  emitted exactly once per distinct callstack.
+- `full` — embeds the entire callstack inline as `cpu_callstack` (array of
+  strings) plus `cpu_callstack_source`.
+- `nostack` — no callstack fields are added.
+
 ## Delay Config JSON 🔀
 
 When using the `random_delay` analysis with `CUTRACER_DELAY_DUMP_PATH`, CUTracer writes a delay configuration JSON file for deterministic replay. This file is consumed by `CUTRACER_DELAY_LOAD_PATH`.
 
 - Filename: user-specified via `CUTRACER_DELAY_DUMP_PATH`
-- See [[Analyses#Data Race Detection (random_delay)]] for the full schema and dump/replay workflow.
+- See [Analyses](Analyses#data-race-detection-random_delay) for the full schema and dump/replay workflow.
 
 Top-level structure:
 ```json
@@ -88,11 +116,11 @@ Top-level structure:
 
 By default, all output files are written to the traced process's current working directory.
 
-Set `CUTRACER_TRACE_OUTPUT_DIR` to redirect trace files (per-kernel logs, histograms) to a custom directory. The directory must already exist and be writable. See [[Configuration#Output Configuration]].
+Set `CUTRACER_OUTPUT_DIR` to redirect trace files (per-kernel logs, histograms) to a custom directory. The directory must already exist and be writable. See [Configuration](Configuration#output-configuration).
 
 ## Notes 📝
-- When `CUTRACER_TRACE_OUTPUT_DIR` is set, per-kernel trace files and histogram CSVs are prefixed with that directory path. The main tool log (`cutracer_main_*.log`) is always written to the current working directory.
+- When `CUTRACER_OUTPUT_DIR` is set, per-kernel trace files and histogram CSVs are prefixed with that directory path. The main tool log (`cutracer_main_*.log`) is always written to the current working directory.
 - `<checksum>` is an FNV-1a hash of the kernel name + all SASS instructions (hex string), providing robust kernel identification across recompilations.
 - `<idx>` is a per-kernel iteration counter that distinguishes repeated launches of the same kernel.
 - `<mangled_name>` is truncated to 150 characters in filenames for readability.
-- Use the Python CLI tools (`cutraceross validate`, `cutraceross query`) to read and process NDJSON and Zstd-compressed trace files.
+- Use the Python CLI tools (`cutracer validate`, `cutracer query`) to read and process NDJSON and Zstd-compressed trace files.

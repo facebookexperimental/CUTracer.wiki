@@ -3,31 +3,31 @@ CUTracer is an NVBit-based CUDA binary instrumentation tool. It cleanly separate
 
 🎯 Start here:
 
-- [[Quickstart]]
-- [[Concepts]]
-- [[Analyses]]
-- [[Post-processing: IPC Merge]]
+- [Quickstart](Quickstart)
+- [Concepts](Concepts)
+- [Analyses](Analyses)
+- [Post-processing: IPC Merge](Post-processing-IPC-Merge)
 
 📚 Configuration and reference:
 
-- [[Configuration]]
-- [[Instrumentation Modes]]
-- [[Outputs and File Formats]]
-- [[API and Data Structures]]
+- [Configuration](Configuration)
+- [Instrumentation Modes](Instrumentation-Modes)
+- [Outputs and File Formats](Outputs-and-File-Formats)
+- [API and Data Structures](API-and-Data-Structures)
 
 🔧 Architecture and development:
 
-- [[Architecture]]
-- [[Developer Guide]]
+- [Architecture](Architecture)
+- [Developer Guide](Developer-Guide)
 
 🧪 Examples and help:
 
-- [[Examples]]
-- [[Triton_Proton Integration]]
-- [[Troubleshooting]]
-- [[FAQ]]
-- [[Build, Test, and CI]]
- - [[Code Formatting]]
+- [Examples](Examples)
+- [Triton_Proton Integration](Triton_Proton-Integration)
+- [Troubleshooting](Troubleshooting)
+- [FAQ](FAQ)
+- [Build, Test, and CI](Build-Test-and-CI)
+ - [Code Formatting](Code-Formatting)
 
 If you only have 5 minutes, read Quickstart and Post-processing: IPC Merge.
 

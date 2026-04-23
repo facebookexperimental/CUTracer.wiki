@@ -41,7 +41,7 @@ When an analysis auto-enables an instrumentation type, you do **not** need to re
 
 | Variable | Type | Default | Description |
 |----------|------|---------|-------------|
-| `CUTRACER_TRACE_OUTPUT_DIR` | path | `""` (current working directory) | Output directory for trace files. Must already exist, be a directory (not a file), and be writable |
+| `CUTRACER_OUTPUT_DIR` | path | `""` (current working directory) | Output directory for trace files. Must already exist, be a directory (not a file), and be writable |
 | `CUTRACER_TRACE_FORMAT` | string or int | `ndjson` (`2`) | Trace output format. Accepts string names (case-insensitive) or numeric values. See values below |
 | `CUTRACER_ZSTD_LEVEL` | int | `9` | Zstd compression level (1–22). Only takes effect when format is `zstd` (`1`) |
 
@@ -101,12 +101,15 @@ python3 your_kernel.py
 | Variable | Type | Default | Description |
 |----------|------|---------|-------------|
 | `CUTRACER_DELAY_NS` | uint64 | `0` | Delay value in nanoseconds. Must be positive (≤ UINT32_MAX) when `random_delay` analysis is enabled |
+| `CUTRACER_DELAY_MIN_NS` | uint64 | `0` | Lower bound for sampled delays in `random` mode. Must be `≤ CUTRACER_DELAY_NS` |
+| `CUTRACER_DELAY_MODE` | string | `random` | One of `random`, `fixed`, `cluster`, `cluster_fixed`. Selects the delay sampling strategy used by the `random_delay` analysis |
+| `CUTRACER_CLUSTER_CTA_ID` | int | `-1` (disabled) | Restrict delay injection to a specific CTA ID (used with `cluster*` modes). Setting this together with `CUTRACER_DELAY_LOAD_PATH` produces non-bit-identical replays |
 | `CUTRACER_DELAY_DUMP_PATH` | path | `""` (disabled) | Output path for delay config JSON (dump mode — records random delay pattern) |
 | `CUTRACER_DELAY_LOAD_PATH` | path | `""` (disabled) | Input path for delay config JSON (replay mode — deterministically reproduces a recorded pattern) |
 
 > ⚠️ `CUTRACER_DELAY_DUMP_PATH` and `CUTRACER_DELAY_LOAD_PATH` are **mutually exclusive**. Setting both causes a FATAL exit.
 
-See [[Analyses#Data Race Detection (random_delay)]] for full usage details including dump/replay workflow.
+See [Analyses](Analyses#data-race-detection-random_delay) for full usage details including dump/replay workflow.
 
 ---
 
@@ -115,6 +118,57 @@ See [[Analyses#Data Race Detection (random_delay)]] for full usage details inclu
 | Variable | Type | Default | Description |
 |----------|------|---------|-------------|
 | `CUTRACER_DUMP_CUBIN` | int | auto | Set to `1` to dump cubin files for instrumented kernels, `0` to disable. When not set, **auto-enabled** whenever any instrumentation is active. The log indicates `enabled (auto)` vs `enabled` |
+
+---
+
+## Advanced Configuration
+
+These knobs are not needed for typical workflows. They control instrumentation
+points, host-side callstack capture, kernel-level metadata events, channel
+buffer sizing, and runtime safety limits.
+
+### Instrumentation Point (IPOINT) Selection
+
+NVBit lets each instrumentation be inserted *before* (`a`, the default) or
+*after* (`b`) the target instruction. These two variables control that
+choice. Setting both is a FATAL error.
+
+| Variable | Type | Default | Description |
+|----------|------|---------|-------------|
+| `CUTRACER_INSTRUMENT_IPOINT_UNIFORM` | string (`a`/`b`) | `a` | Apply a single IPOINT to **all** enabled instruments |
+| `CUTRACER_INSTRUMENT_IPOINT` | string (comma-separated, `a`/`b`) | — | Per-instrument IPOINT list. Length **must equal** the number of values in `CUTRACER_INSTRUMENT`, in the same order. Example: `CUTRACER_INSTRUMENT=opcode_only,reg_trace` + `CUTRACER_INSTRUMENT_IPOINT=a,b` |
+
+### CPU-Side Callstack Capture
+
+| Variable | Type | Default | Description |
+|----------|------|---------|-------------|
+| `CUTRACER_CPU_CALLSTACK` | string | `auto` | Host callstack capture strategy. Values: `auto`, `auto_gil`, `pytorch`, `backtrace`, `0` (disable), `1` (enable, default backend) |
+
+### Kernel Metadata Events (NDJSON)
+
+| Variable | Type | Default | Description |
+|----------|------|---------|-------------|
+| `CUTRACER_KERNEL_EVENTS` | string | `0` | Per-kernel metadata events writer. Values: `0` (disabled), `dedup`, `full`, `nostack`. Anything other than `0` requires `CUTRACER_CPU_CALLSTACK ≠ 0` |
+
+When enabled, CUTracer writes a separate `kernel_events_*.ndjson` file. See
+[Outputs and File Formats](Outputs-and-File-Formats) for the file layout.
+
+### GPU Channel Buffer Sizing
+
+| Variable | Type | Default | Description |
+|----------|------|---------|-------------|
+| `CUTRACER_CHANNEL_RECORDS` | int | `0` (use built-in default) | Number of records the GPU→CPU channel buffer should hold. The on-device buffer size is computed from this value. Increase for high-throughput kernels if you see drops |
+
+### Runtime Safety Limits
+
+These guardrails terminate the run early if a kernel is hung or a trace is
+runaway-large. All accept `0` to disable.
+
+| Variable | Type | Default | Description |
+|----------|------|---------|-------------|
+| `CUTRACER_KERNEL_TIMEOUT_S` | uint32 | `0` (disabled) | Max wall-clock seconds a single kernel is allowed to run |
+| `CUTRACER_NO_DATA_TIMEOUT_S` | uint32 | `15` | Abort if no records arrive on the channel for this many seconds |
+| `CUTRACER_TRACE_SIZE_LIMIT_MB` | uint32 | `0` (disabled) | Stop tracing once the on-disk trace reaches this size (MB) |
 
 ---
 
@@ -137,19 +191,30 @@ CUDA/NVBit/driver versions must be compatible with your GPU.
 | `CUDA_INJECTION64_PATH` | Core |
 | `CUDA_MANAGED_FORCE_DEVICE_ALLOC` | Implicit |
 | `CUTRACER_ANALYSIS` | Core |
+| `CUTRACER_CHANNEL_RECORDS` | Advanced — Channel |
+| `CUTRACER_CLUSTER_CTA_ID` | Delay Injection |
+| `CUTRACER_CPU_CALLSTACK` | Advanced — Callstack |
 | `CUTRACER_DELAY_DUMP_PATH` | Delay Injection |
 | `CUTRACER_DELAY_LOAD_PATH` | Delay Injection |
+| `CUTRACER_DELAY_MIN_NS` | Delay Injection |
+| `CUTRACER_DELAY_MODE` | Delay Injection |
 | `CUTRACER_DELAY_NS` | Delay Injection |
 | `CUTRACER_DUMP_CUBIN` | Debug |
 | `CUTRACER_INSTR_CATEGORIES` | Instruction Category Filtering |
 | `CUTRACER_INSTRUMENT` | Core |
-| `CUTRACER_TRACE_OUTPUT_DIR` | Output |
+| `CUTRACER_INSTRUMENT_IPOINT` | Advanced — IPOINT |
+| `CUTRACER_INSTRUMENT_IPOINT_UNIFORM` | Advanced — IPOINT |
+| `CUTRACER_KERNEL_EVENTS` | Advanced — Kernel Events |
+| `CUTRACER_KERNEL_TIMEOUT_S` | Advanced — Runtime Limits |
+| `CUTRACER_NO_DATA_TIMEOUT_S` | Advanced — Runtime Limits |
+| `CUTRACER_OUTPUT_DIR` | Output |
+| `CUTRACER_TRACE_FORMAT` | Output |
+| `CUTRACER_TRACE_SIZE_LIMIT_MB` | Advanced — Runtime Limits |
 | `CUTRACER_ZSTD_LEVEL` | Output |
 | `INSTR_BEGIN` | Core |
 | `INSTR_END` | Core |
 | `KERNEL_FILTERS` | Core |
 | `TOOL_VERBOSE` | Core |
-| `CUTRACER_TRACE_FORMAT` | Output |
 
 ---
 

@@ -4,7 +4,7 @@ Location: `tests/vectoradd`
 
 Steps:
 ```bash
-cd /home/findhao/d/CUTracer/tests/vectoradd
+cd ~/CUTracer/tests/vectoradd
 make && ./vectoradd
 ```
 
@@ -14,15 +14,21 @@ Location: `tests/proton_tests`
 
 Steps:
 ```bash
-cd /home/findhao/d/CUTracer/tests/proton_tests
-CUDA_INJECTION64_PATH=/home/findhao/d/CUTracer/lib/cutracer.so \
-CUTRACER_ANALYSIS=proton_instr_histogram \
-KERNEL_FILTERS=add_kernel \
-python ./vector-add-instrumented.py
+cd ~/CUTracer/tests/proton_tests
+
+# Recommended: use the wrapper
+cutracer trace --analysis=proton_instr_histogram --kernel-filters=add_kernel \
+  -- python ./vector-add-instrumented.py
+
+# (Equivalent raw env-var form)
+# CUDA_INJECTION64_PATH=~/CUTracer/lib/cutracer.so \
+# CUTRACER_ANALYSIS=proton_instr_histogram \
+# KERNEL_FILTERS=add_kernel \
+# python ./vector-add-instrumented.py
 
 python ./vector-add-instrumented.py
 
-python /home/findhao/d/CUTracer/scripts/parse_instr_hist_trace.py \
+python ~/CUTracer/scripts/parse_instr_hist_trace.py \
   --chrome-trace ./vector.chrome_trace \
   --cutracer-trace ./kernel_*_add_kernel_hist.csv \
   --cutracer-log ./cutracer_main_*.log \
@@ -35,9 +41,13 @@ Location: `tests/hang_test`
 
 Steps:
 ```bash
-cd /home/findhao/d/CUTracer/tests/hang_test
-CUDA_INJECTION64_PATH=/home/findhao/d/CUTracer/lib/cutracer.so \
-CUTRACER_ANALYSIS=deadlock_detection \
-python ./test_hang.py
-```
+cd ~/CUTracer/tests/hang_test
 
+# Recommended: use the wrapper
+cutracer trace --analysis=deadlock_detection -- python ./test_hang.py
+
+# (Equivalent raw env-var form)
+# CUDA_INJECTION64_PATH=~/CUTracer/lib/cutracer.so \
+# CUTRACER_ANALYSIS=deadlock_detection \
+# python ./test_hang.py
+```

@@ -8,7 +8,7 @@ IPC is computed offline by merging a clean Chrome trace with CUTracer's instruct
 ## Script 🧮
 Use `scripts/parse_instr_hist_trace.py`:
 ```bash
-python /home/findhao/d/CUTracer/scripts/parse_instr_hist_trace.py \
+python ~/CUTracer/scripts/parse_instr_hist_trace.py \
   --chrome-trace ./vector.chrome_trace \
   --cutracer-trace ./kernel_*_add_kernel_hist.csv \
   --cutracer-log ./cutracer_main_*.log \

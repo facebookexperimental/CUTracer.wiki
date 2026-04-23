@@ -3,7 +3,7 @@
 
 ## Two-pass Workflow for IPC Calculation 🔁
 
-IPC (Instructions Per Cycle) is not calculated directly by CUTracer. It is a **post-processing step** performed by the `scripts/parse_instr_hist_trace.py` Python script, which merges outputs from two separate application runs. See also: [[Post-processing: IPC Merge]].
+IPC (Instructions Per Cycle) is not calculated directly by CUTracer. It is a **post-processing step** performed by the `scripts/parse_instr_hist_trace.py` Python script, which merges outputs from two separate application runs. See also: [Post-processing: IPC Merge](Post-processing-IPC-Merge).
 
 ## Prerequisites 📦
 - `pandas` library must be installed: `pip install pandas`
@@ -11,8 +11,16 @@ IPC (Instructions Per Cycle) is not calculated directly by CUTracer. It is a **p
 ## Step 1: Run with CUTracer to Generate Histogram and Log ▶️
 
 First, run your application with CUTracer enabled to collect per-warp instruction counts.
+
+**Recommended (wrapper):**
 ```bash
-CUDA_INJECTION64_PATH=/home/findhao/d/CUTracer/lib/cutracer.so \
+cutracer trace --analysis=proton_instr_histogram --kernel-filters=add_kernel \
+  -- python ./vector-add-instrumented.py
+```
+
+**Equivalent (raw env vars):**
+```bash
+CUDA_INJECTION64_PATH=~/CUTracer/lib/cutracer.so \
 CUTRACER_ANALYSIS=proton_instr_histogram \
 KERNEL_FILTERS=add_kernel \
 python ./vector-add-instrumented.py
@@ -32,7 +40,7 @@ python ./vector-add-instrumented.py
 
 ## Step 3: Merge Traces and Calculate IPC 🧮 (see the dedicated page for more)
 ```bash
-python /home/findhao/d/CUTracer/scripts/parse_instr_hist_trace.py \
+python ~/CUTracer/scripts/parse_instr_hist_trace.py \
   --chrome-trace ./vector.chrome_trace \
   --cutracer-trace ./kernel_*_add_kernel_hist.csv \
   --cutracer-log ./cutracer_main_*.log \
@@ -108,6 +116,15 @@ Check that the application still runs correctly and produces the expected output
 
 Now, run the application with both the Triton override and CUTracer enabled to collect the instruction histogram for your custom regions.
 
+**Recommended (wrapper):**
+```bash
+TRITON_KERNEL_OVERRIDE=1 TRITON_OVERRIDE_DIR=override \
+cutracer trace --analysis=proton_instr_histogram \
+  --kernel-filters=<your_kernel_substring> \
+  -- python3 your_fused_attention_example.py
+```
+
+**Equivalent (raw env vars):**
 ```bash
 CUDA_INJECTION64_PATH=<path_to_cutracer>/lib/cutracer.so \
 KERNEL_FILTERS=<your_kernel_substring> \
@@ -126,7 +143,7 @@ This will produce:
 Finally, use the parser script to merge the generated files and calculate IPC for your custom-defined regions.
 
 ```bash
-python /home/findhao/d/CUTracer/scripts/parse_instr_hist_trace.py \
+python ~/CUTracer/scripts/parse_instr_hist_trace.py \
   --chrome-trace ./your_trace.chrome_trace \
   --cutracer-trace ./kernel_..._hist.csv \
   --cutracer-log ./cutracer_main_...log \
@@ -134,5 +151,3 @@ python /home/findhao/d/CUTracer/scripts/parse_instr_hist_trace.py \
 ```
 
 You can now analyze the `ipc_merged.csv` file to inspect performance within the regions you defined.
-
-

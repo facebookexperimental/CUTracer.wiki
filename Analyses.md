@@ -135,20 +135,20 @@ The delay config file has the following structure:
 
 ---
 
-## SASS Extraction (query sass) 🔍
+## SASS Extraction (cutracer sass) 🔍
 
 - Purpose: Extract disassembled SASS from cubin files for inspection and analysis.
-- CLI command: `cutracer query sass`
+- CLI command: `cutracer sass`
 - Uses `nvdisasm` under the hood with source-level debug info enabled by default.
 
 ### Usage
 
 ```bash
-cutracer query sass kernel.cubin              # writes kernel.sass to disk
-cutracer query sass kernel.cubin -o out.sass  # explicit output path
-cutracer query sass kernel.cubin --stdout     # print to stdout
-cutracer query sass kernel.cubin -G -C        # minimal output (no debug/source info)
-cutracer query sass kernel.cubin --timeout 120
+cutracer sass kernel.cubin              # writes kernel.sass to disk
+cutracer sass kernel.cubin -o out.sass  # explicit output path
+cutracer sass kernel.cubin --stdout     # print to stdout
+cutracer sass kernel.cubin -G -C        # minimal output (no debug/source info)
+cutracer sass kernel.cubin --timeout 120
 ```
 
 ### Options
@@ -175,4 +175,34 @@ result.save(Path("kernel.sass"))
 dump_sass_to_file(Path("kernel.cubin"), output_path=Path("out.sass"))
 ```
 
-Note: Cubin files are auto-dumped when any instrumentation is active (see [[Configuration#Debug Configuration]]), so you can use this command on the cubin files generated during a CUTracer run.
+Note: Cubin files are auto-dumped when any instrumentation is active (see [Configuration](Configuration#debug-configuration)), so you can use this command on the cubin files generated during a CUTracer run.
+
+---
+
+## CLI Subcommands 🛠️
+
+The `cutracer` Python CLI (installed via `pip install -e ./python`) bundles
+several subcommands. Run any of them with `--help` for full details.
+
+| Subcommand | Purpose |
+|------------|---------|
+| `cutracer trace` | Wrapper that sets `CUDA_INJECTION64_PATH` and `CUTRACER_*` env vars and runs your CUDA app. See [Quickstart](Quickstart) and [Configuration](Configuration) |
+| `cutracer validate` | Validate the structure / schema of an NDJSON, Zstd-NDJSON, or text trace file |
+| `cutracer query` | Inspect a trace file with row-level filters (`--filter "warp=24;pc=0x43d0"`), `--head` / `--tail` / `--all-lines`, and `--group-by … --count` aggregation |
+| `cutracer sass` | Disassemble a `.cubin` to SASS via `nvdisasm` (see "SASS Extraction" above) |
+| `cutracer reduce` | Post-process a trace into a smaller summary report (see `cutracer reduce --help`) |
+| `cutracer compare` | Diff two traces / validation reports and surface deltas |
+| `cutracer analyze` | Analysis subgroup. Includes `cutracer analyze warp-summary <trace>`; internal builds expose additional analyses (e.g. data-race, deadlock, MMA/TMA dataflow) under the same group |
+
+A few quick examples (from `cutracer --help`):
+
+```bash
+cutracer trace -i tma_trace -- ./vectoradd
+cutracer trace -i tma_trace --instr-categories=tma -- python my_test.py
+cutracer validate kernel_trace.ndjson
+cutracer validate kernel_trace.ndjson.zst --verbose
+cutracer query trace.ndjson --filter "warp=24"
+cutracer query trace.ndjson -f "pc=0x43d0;warp=24"
+cutracer query trace.ndjson --group-by warp --count
+cutracer analyze warp-summary trace.ndjson
+```
