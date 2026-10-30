@@ -7,6 +7,7 @@
 ### 📚 Reference
 - [Configuration](Configuration)
 - [Instrumentation Modes](Instrumentation-Modes)
+- [Instrumentation Plans](Instrumentation-Plans)
 - [Outputs and File Formats](Outputs-and-File-Formats)
 - [API and Data Structures](API-and-Data-Structures)
 
