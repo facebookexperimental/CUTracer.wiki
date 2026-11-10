@@ -140,14 +140,20 @@ The delay config file has the following structure:
 
 `cutracer stress` runs an oracle (exit 0 = bug reproduced) many times under delay injection, after a matched control arm (`--baseline-runs`: the same instrumentation with every delay off), and saves the first delay config that reproduces the bug for replay and `cutracer reduce`.
 
-| Mode | What one attempt delays | Finds |
-|------|-------------------------|-------|
-| `random` | Random per-thread delays at every candidate point, or in one warpgroup (`--warpgroup-ids`) | Races that a perturbed schedule exposes |
-| `isolate` | One CTA-local warp on one cluster rank: a fixed delay before each of its mbarrier waits (`SYNCS.PHASECHK`), while every other warp runs at full speed | A warp the synchronization protocol does not wait for, such as a consumer that reads a ring slot it never releases |
+| Mode | What one attempt delays | Defaults | Finds |
+|------|-------------------------|----------|-------|
+| `lds` | Random per-thread delays before shared-memory loads only (`LDS*`), every point on | 100 and 10 us, 2 attempts each | A warp that reads a value other warps keep updating, read late (a running-max race) |
+| `random` | Random per-thread delays at a random tenth of CUTracer's built-in points (memory accesses and synchronization), or in one warpgroup (`--warpgroup-ids`) | 10 and 100 us, 2 attempts each, `--enable-prob 0.1` | Races that a perturbed schedule exposes elsewhere |
+| `isolate` | One CTA-local warp on one cluster rank: a fixed delay before each of its mbarrier waits (`SYNCS.PHASECHK`), while every other warp runs at full speed | 1 ms, 1 attempt per target, 60 s kernel timeout, a hang counts | A warp the synchronization protocol does not wait for, such as a consumer that reads a ring slot it never releases |
 
-By default (`--strategy all`) a search runs every mode, in the order above; `--strategy random`, `--strategy isolate` or a comma-separated list picks modes. With several modes:
+The defaults come from three races reproduced on GB200: two softmax running-max races (a warp reads the running max from shared memory after a faster warp's next update) and a DistMoE consumer that never releases its ring slot. Instrumentation alone slows such kernels 40 to 200 times, so useful delays are tens of microseconds and up. With every built-in point on, random delays almost every warp at almost every step and keeps their order (0 of 18 attempts on the running-max races); delaying only shared loads reproduced both (6 of 6 at 100 us), and a tenth of the built-in points still reaches other points. Only isolate reproduced the DistMoE hang. The modes cover only what these races needed: a clean verdict says nothing about a race between instructions none of them delays (for example TMEM accesses, named barriers or distributed shared memory), which needs a new mode calibrated on such a race.
 
-- Each mode keeps its own defaults (`cutracer/stress/modes.py`) and writes its own `stress_report.json`, `stress.log` and delay configs under `<output-dir>/<mode>/`. `--mode-option MODE.KEY=VALUE` sets one option of one mode (for example `random.delay_ladder_ns=10000,100000` or `isolate.isolate_warps=0-7`); `--delay-ladder-ns`, `--attempts-per-delay` and `--delay-patterns` apply only to a search with one mode, while `--kernel-timeout-s` and `--hang-is-bug` apply to every mode.
+By default (`--strategy all`) a search runs every mode, in the order above; `--strategy lds`, `--strategy random`, `--strategy isolate` or a comma-separated list picks modes. With several modes:
+
+- Each control arm also records the instrumented launches and their delay points. A mode whose delay patterns match no instruction of the launched kernels (lds on a kernel without shared-memory loads, isolate on one without mbarrier waits) is skipped and does not make the search incomplete; a control arm that launched nothing leaves its modes not run, and the search incomplete.
+
+- Each mode keeps its own defaults (`cutracer/stress/modes.py`) and writes its own `stress_report.json`, `stress.log` and delay configs under `<output-dir>/<mode>/`. `--mode-option MODE.KEY=VALUE` sets one option of one mode (for example `random.delay_ladder_ns=10000,100000` or `isolate.isolate_warps=0-7`); `--delay-ladder-ns`, `--attempts-per-delay`, `--delay-patterns` and `--enable-prob` apply only to a search with one mode, while `--kernel-timeout-s` and `--hang-is-bug` apply to every mode.
+- An isolate search tries one target (a warp of a cluster rank) per attempt, which can be dozens per kernel. `--mode-option isolate.isolate_max_targets=N` limits it to a window of N targets, and `isolate.isolate_rotation=K` moves the window to start at target K x N (wrapping around), so a nightly run that passes an increasing K (a build number) covers every target over ceil(targets / N) runs. A clean windowed search says how many of the targets it covered, and its report has `targets_total`.
 - Modes that instrument the same points the same way (delay patterns, kernel filter, timeouts) share one control arm, which runs once; each mode counts it under its own hang rule. Random and isolate delay at different points, so each has its own.
 - The search stops at the first mode that reproduces (`--no-stop-on-first` runs them all). A mode that does not apply is skipped: isolate on kernels whose launches have no mbarrier wait to delay.
 - `--budget-s` bounds the whole search, control arms included; no run starts with less than 30 s left.
@@ -166,6 +172,23 @@ Every report carries a `verdict`, with `reasons`:
 `--confirm` checks a finding before the search reports it: `cutracer reduce` replays the triggering config with the search's targeting, narrows it to the delay points that matter (`bisect`, majority of 3 runs per candidate), and the minimal config is replayed once more. The report then carries a `confirmation` (`confirmed`, `not_reproduced` or `unconfirmed`, with the essential points and `minimal_config.json` next to the mode's report), and the verdict stays `finding` only when the confirmation reproduced: a config that stops reproducing makes it `suspect`, and a replay that fails or runs out of `--budget-s` makes it `incomplete`.
 
 The exit code stays 0 whenever the search itself ran; read the report for the outcome.
+
+#### A pytest node as the oracle (`cutracer oracle pytest`)
+
+Stress and reduce read the oracle's exit code: 0 reproduced, `--not-interesting-exit-codes` (usually 1) passed, anything else measured nothing. `cutracer oracle pytest` turns one pytest node into that contract without a wrapper script:
+
+```bash
+cutracer stress -k my_kernel --not-interesting-exit-codes 1 --confirm -o /tmp/s -- \
+    cutracer oracle pytest --python .venv/bin/python --rootdir . \
+    --nodeid tests/test_attn.py::test_bitwise --assertion-site tests/test_attn.py::check_bitwise \
+    -k my_kernel --signature-file /tmp/s/signature -o /tmp/s/oracle
+```
+
+- Exit 0 only for an `AssertionError` whose innermost frame under `--rootdir` (installed packages excluded) is one of the `--assertion-site FILE::FUNCTION`s (any, if none is given); 1 when the node passes; 2 for a setup or collection error, a skip or xfail, another exception, a wrong selection, a `--timeout`, or a crash. A run that measured nothing never reads as a pass. A torchelastic test is judged by its first failed worker's own traceback, which needs torchelastic's `@record` on the worker's entry point.
+- An injected run must also have launched a kernel matching `-k` with delay points in its delay config (it turns on kernel events and always keeps the dump), so a filter that matches nothing exits 2 instead of passing every attempt. `--plain` runs without CUTracer, for a preflight.
+- `--signature-file` pins the first reproduction's signature (node and assertion site); later runs, such as the replays of `--confirm`, count only that failure. An empty file pins nothing yet.
+- The node runs in a child of `--python`, the project's interpreter, which inherits CUTracer's injection; the oracle itself never loads CUDA. `-o` keeps each run's report, log, delay config and `outcome.json` in an `attempt-*` directory; every run also prints its exit code and the reason on one stderr line. `--pytest-arg=ARG` (repeatable) adds pytest arguments after the defaults `-p no:timeout -o addopts=`.
+- The oracle is one standalone script (standard library only, plus pytest in the child). A search runs its oracle for every attempt and control run, and starting CUTracer each time costs seconds, so CI should write the script out once with `cutracer oracle export /tmp/s/oracle.py` and use `.venv/bin/python /tmp/s/oracle.py --rootdir . --nodeid ...` as the oracle (`--python` then defaults to that interpreter).
 
 Random delays slow a producer down along with its consumers, so they rarely let the producer lap a consumer that is missing from the release protocol. `--strategy isolate` tries one target per attempt (per instrumented kernel in first-launch order, cluster ranks high to low and then warps within each kernel, taken from every instrumented launch shape of the control arm, or from `--isolate-ranks` and `--isolate-warps`) and stops at the first that fails. A consumer that reaches its wait two phases late waits on the parity of a phase that may never complete, so isolate counts a hang ended by CUTracer's kernel timeout as a reproduction (`--hang-is-bug`, with `--kernel-timeout-s 60`) and reports it as `"symptom": "hang"`. By default each target gets one 1 ms delay: a clean kernel with W warps per CTA and clusters of C CTAs costs W × C attempts.
 
