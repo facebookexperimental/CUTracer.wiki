@@ -1,34 +1,38 @@
+CUTracer is a debugging toolkit for NVIDIA GPU kernels, built on NVBit. Its runtime library instruments CUDA kernels at the SASS level without rebuilding the application. The `cutracer` command records per-warp traces, exposes data races with delay injection (`stress`, `reduce`), stops hung kernels with a per-warp report, runs NVIDIA Compute Sanitizer, and diagnoses a failing test end to end (`diagnose`).
 
-CUTracer is an NVBit-based CUDA binary instrumentation tool. It cleanly separates lightweight data collection (instrumentation) from host-side processing (analysis). Typical workflows include per-warp instruction histograms between clock-cycle markers and kernel hang detection.
-
-🎯 Start here:
+🎯 Get started:
 
 - [Quickstart](Quickstart)
 - [Concepts](Concepts)
-- [Analyses](Analyses)
-- [Post-processing: IPC Merge](Post-processing-IPC-Merge)
+- [Examples](Examples)
 
-📚 Configuration and reference:
+📚 Reference:
 
 - [Configuration](Configuration)
 - [Instrumentation Modes](Instrumentation-Modes)
+- [Instrumentation Plans](Instrumentation-Plans)
 - [Outputs and File Formats](Outputs-and-File-Formats)
 - [API and Data Structures](API-and-Data-Structures)
+
+🔬 Analyses and workflows:
+
+- [Analyses](Analyses)
+- [Automated Diagnosis Service](Automated-Diagnosis-Service)
+- [Post-processing: IPC Merge](Post-processing-IPC-Merge)
+- [Triton_Proton Integration](Triton_Proton-Integration)
 
 🔧 Architecture and development:
 
 - [Architecture](Architecture)
 - [Developer Guide](Developer-Guide)
+- [Build, Test, and CI](Build-Test-and-CI)
+- [Code Formatting](Code-Formatting)
 
-🧪 Examples and help:
+❓ Help:
 
-- [Examples](Examples)
-- [Triton_Proton Integration](Triton_Proton-Integration)
 - [Troubleshooting](Troubleshooting)
 - [FAQ](FAQ)
-- [Build, Test, and CI](Build-Test-and-CI)
- - [Code Formatting](Code-Formatting)
 
-If you only have 5 minutes, read Quickstart and Post-processing: IPC Merge.
+If you only have 5 minutes, read Quickstart and Analyses.
 
 Welcome to the CUTracer wiki!

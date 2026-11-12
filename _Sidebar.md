@@ -13,6 +13,7 @@
 
 ### 🔬 Analyses & Workflows
 - [Analyses](Analyses)
+- [Automated Diagnosis Service](Automated-Diagnosis-Service)
 - [Post-processing: IPC Merge](Post-processing-IPC-Merge)
 - [Triton/Proton Integration](Triton_Proton-Integration)
 
