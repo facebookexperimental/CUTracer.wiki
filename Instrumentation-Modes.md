@@ -11,7 +11,8 @@
 
 ## mem_addr_trace (heavy) 🧠
 - Emits: 32-lane memory addresses for memory-reference instructions at
-  `IPOINT_BEFORE`
+  `IPOINT_BEFORE` by default (`CUTRACER_INSTRUMENT_IPOINT` can move the hook;
+  each record's `ipoint` says where it ran)
 - On SM90+: also emits static memory space, a cluster-shared lane mask, issuer
   cluster rank, and 32 lane-indexed target CTA ranks. CUDA 12.8 is the minimum
   supported toolkit for this runtime DSM attribution path.
@@ -29,11 +30,11 @@
 - Use for: detailed data flow analysis, value-level tracing
 - Instrument via: `CUTRACER_INSTRUMENT=mem_value_trace`
 - Record size: ~820 bytes per record
-- Always captured at `IPOINT_AFTER` for consistent timing semantics
+- Captured at `IPOINT_AFTER` by default, so loaded values are visible; `CUTRACER_INSTRUMENT_IPOINT` can move the hook, and each record's `ipoint` says where it ran
 - ⚠️ `mem_value_trace` already includes address information; usually no need to enable both `mem_addr_trace` and `mem_value_trace`
 
 ## tma_trace (medium) 📦
-- Emits: `tma_param_size`, `tma_transfer_info` (the TMA parameter handle parsed on the host by NVBit's `nvbit_parse_tma_transfer_info()`: bulk/tensor kind, source and destination memory spaces, shared-memory data and mbarrier addresses, tiled tensor map) and `desc_addr` (stable per-tensor key)
+- Emits: `tma_param_size`, `tma_transfer_info` (the TMA parameter handle parsed on the host by NVBit's `nvbit_parse_tma_transfer_info()`: bulk/tensor kind, source and destination memory spaces, shared-memory data and mbarrier addresses, the global address of a non-tensor bulk copy (`global_address`) or the tensor map of a tensor copy (`tensor_map_address`), tiled tensor map) and `desc_addr` (the tiled tensor's global address, a stable per-tensor key; for a non-tensor bulk copy, the copy's global address)
 - Targets: instructions NVBit classifies as TMA (`isTMAMem()` / `isTMATensor()`): `UTMALDG`, `UTMASTG`, `UTMAREDG`, `UTMAPF`, `UBLKCP`, `UBLKRED`, `UBLKPF`
 - Use for: analyzing Tensor Memory Access patterns on Hopper (sm_90) and Blackwell (sm_100+) GPUs
 - Instrument via: `CUTRACER_INSTRUMENT=tma_trace`
@@ -55,4 +56,4 @@
 ## Notes 📝
 - When an analysis auto-enables a mode, you do not need to repeat it in `CUTRACER_INSTRUMENT`.
 - Enabling additional modes increases overhead and output volume; prefer the minimal set that satisfies your analysis.
-- Use `CUTRACER_INSTR_CATEGORIES` to further narrow instrumentation to specific instruction categories (MMA, TMA, SYNC). See [Configuration](Configuration#instruction-category-filtering).
+- Use `CUTRACER_INSTR_CATEGORIES` to further narrow instrumentation to specific instruction categories (MMA, TMA, SYNC, MEM, ASYNC, CTRL, FENCE, or `race` for all of them). It narrows every mode above but `random_delay`, the memory modes included. See [Configuration](Configuration#instruction-category-filtering).
